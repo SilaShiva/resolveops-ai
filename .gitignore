@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Data (regenerable via seeder; keep DB out of git)
+data/*.db
+data/*.db-journal
+data/*.sqlite3
+
+# Environment / secrets
+.env
+.env.local
+*.pem
+
+# Frontend build (if npm-based port is added later)
+node_modules/
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
