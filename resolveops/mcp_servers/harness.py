@@ -155,7 +155,7 @@ class EnterpriseMCPServer:
         status = "ok"
         try:
             authorize_tool(meta, ctx)
-            if meta.read_only is False:
+            if meta.requires_approval:
                 self._verify_write_authorization(meta, ctx, kwargs)
             impl = getattr(self, f"_{tool_name}_impl")
             result = await impl(ctx, **kwargs)

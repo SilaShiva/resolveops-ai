@@ -59,7 +59,7 @@ class OrderManagementServer(EnterpriseMCPServer):
                             "Delivery event timeline for one order."))
         self._tool(ToolMeta("request_order_cancellation", RiskClass.HIGH,
                             description="Cancel an order (write). Requires a bound approval token; "
-                            "server re-checks cancellability deterministically.", read_only=False))
+                            "server re-checks cancellability deterministically.", read_only=False, requires_approval=True))
 
     # -- implementations ---------------------------------------------------
 

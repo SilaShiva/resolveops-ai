@@ -44,9 +44,10 @@ class ToolAuthorizationError(PermissionError):
 class ToolMeta:
     name: str
     risk: RiskClass = RiskClass.READ
-    requires_approval_above_cents: int | None = None  # financial threshold, cents
     description: str = ""
     read_only: bool = True
+    requires_approval: bool = False                   # write needing bound approval token
+    requires_approval_above_cents: int | None = None  # financial threshold, cents
 
 
 @dataclass
