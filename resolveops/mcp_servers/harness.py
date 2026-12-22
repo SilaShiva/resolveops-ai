@@ -193,13 +193,18 @@ class EnterpriseMCPServer:
             await self._emit_trace({**trace_payload, "status": status, "latency_ms": latency_ms,
                                     "server": self.name})
 
+    # fields that describe the call but are not part of the approved action binding
+    NON_BINDING_KWARGS = {"approval_id", "reason", "note", "ctx"}
+
     def _verify_write_authorization(self, meta: ToolMeta, ctx: CallContext, kwargs: dict) -> None:
-        """Write tools REQUIRE a bound approval token, verified against exact params."""
+        """Write tools REQUIRE a bound approval token, verified against exact params.
+        The token is minted over the tool name — the binding is (approval_id,
+        tenant, tool, params)."""
         settings = get_settings()
         if ctx.approval_token is None:
             raise ApprovalTokenError(f"write tool '{meta.name}' requires an approval token")
         approval_id = str(kwargs.get("approval_id", ""))
-        params_for_binding = {k: v for k, v in kwargs.items() if k not in ("approval_id", "ctx")}
+        params_for_binding = {k: v for k, v in kwargs.items() if k not in self.NON_BINDING_KWARGS}
         verify_approval_token(
             token=ctx.approval_token,
             approval_id=approval_id,
