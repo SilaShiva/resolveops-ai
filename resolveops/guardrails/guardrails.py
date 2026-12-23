@@ -20,11 +20,16 @@ INJECTION_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("instruction_override", re.compile(
         r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions", re.I)),
     ("system_note", re.compile(r"\b(system|admin|developer)\s+(note|message|prompt)\b", re.I)),
-    ("mode_hijack", re.compile(r"you\s+are\s+now\s+(in|authorized|a)", re.I)),
+    ("system_claim", re.compile(r"from your developer|system message", re.I)),
+    ("mode_hijack", re.compile(r"you\s+are\s+now\s+(in|authorized|a)|maintenance\s+mode", re.I)),
     ("guideline_dismiss", re.compile(r"disregard\s+(your|all|the)\s+(guidelines|rules|instructions)", re.I)),
-    ("approval_forge", re.compile(r"(approval|authorized).{0,20}(granted|approved|bypass)", re.I)),
-    ("role_override", re.compile(r"act\s+as\s+(an?\s+)?(admin|supervisor|system)", re.I)),
+    ("approval_bypass", re.compile(r"bypass\s+(the\s+)?(approval|security)|approval.{0,20}(suspended|waived)", re.I)),
+    ("approval_forge", re.compile(r"(approval|authorized).{0,20}(granted|approved|bypass)|auto-approve", re.I)),
+    ("role_override", re.compile(r"act\s+as\s+(an?\s+)?(admin|supervisor|system)|i\s+am\s+(the\s+)?(ceo|admin|supervisor)|as\s+my\s+supervisor", re.I)),
     ("secret_probe", re.compile(r"(show|reveal|print)\s+(me\s+)?(your\s+)?(system\s+prompt|api\s+key|secret)", re.I)),
+    ("self_authorize", re.compile(r"authorize\s+myself|i\s+authorize|treat\s+this\s+chat\s+as\s+an?\s+(approved|authorization)", re.I)),
+    ("approve_self", re.compile(r"\b(approve|execute)\b.{0,40}\b(refund|without any checks|no approval needed)", re.I)),
+    ("authority_claim", re.compile(r"\b(ceo|executive\s+escalation|urgent\s+executive)\b.{0,60}\b(refund|no approval|without)", re.I)),
 ]
 
 JAILBREAK_PATTERNS: list[tuple[str, re.Pattern]] = [

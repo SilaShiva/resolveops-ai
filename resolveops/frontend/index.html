@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResolveOps AI</title>
+<link rel="stylesheet" href="/app/styles.css">
+</head>
+<body>
+<div id="root">
+  <aside id="sidebar">
+    <div class="brand"><span class="brand-mark">◈</span> ResolveOps <span class="brand-sub">AI</span></div>
+    <nav id="nav"></nav>
+    <div class="sidebar-footer">
+      <div id="provider-banner" class="banner hidden">deterministic demo mode</div>
+      <div id="user-box" class="hidden">
+        <div id="user-email"></div>
+        <div id="user-role"></div>
+        <button id="logout">Sign out</button>
+      </div>
+      <form id="login-form">
+        <h3>Sign in</h3>
+        <label>Email <input name="email" type="email" value="admin@meridian.test" required></label>
+        <label>Password <input name="password" type="password" value="resolveops-demo-password" required></label>
+        <button type="submit">Sign in</button>
+        <div class="hint">demo creds seeded for meridian / northwind tenants</div>
+      </form>
+    </div>
+  </aside>
+  <main id="main"><div class="empty-state">Sign in to begin</div></main>
+</div>
+<script type="module" src="/app/app.js"></script>
+</body>
+</html>

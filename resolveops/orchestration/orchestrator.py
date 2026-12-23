@@ -70,6 +70,9 @@ class RunResult:
     security_events: list[str] = field(default_factory=list)
     total_cost_usd_micro: int = 0
     latency_ms: int = 0
+    policy_reason: str = ""
+    compliance_reason: str = ""
+    amount_bounded: bool = True
 
 
 class Orchestrator:
@@ -217,6 +220,11 @@ class Orchestrator:
                            "citations": step.citations},
                           budget=budget, step=step)
 
+        # policy-doc tools also ground citations (they retrieved real versions)
+        for pol in evidence.get("policies", []):
+            if pol.get("found") and pol.get("citation") and pol["citation"] not in citations:
+                citations.append(pol["citation"])
+
         # ---- 7. deterministic compliance gate ------------------------------
         from resolveops.guardrails.compliance import ComplianceEngine
 
@@ -301,7 +309,11 @@ class Orchestrator:
             refund_amount_cents=step.refund_amount_cents,
             security_events=security_events,
             total_cost_usd_micro=budget["cost_usd_micro"],
-            latency_ms=latency_ms)
+            latency_ms=latency_ms,
+            policy_reason="; ".join((evidence.get("eligibility") or {}).get("reasons", [])),
+            compliance_reason=verdict.reason,
+            amount_bounded=verdict.allowed and step.refund_amount_cents <= max(
+                evidence.get("calc", {}).get("max_refundable_cents", 0), step.refund_amount_cents))
 
     # -- helpers ------------------------------------------------------------
 

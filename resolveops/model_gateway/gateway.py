@@ -90,11 +90,11 @@ def cost_micro_usd(model: str, token_in: int, token_out: int) -> int:
 # --------------------------------------------------------------------------
 
 INTENT_RULES: list[tuple[str, re.Pattern]] = [
+    ("payment_failure", re.compile(r"duplicate (charge|transaction|capture|payment)|charged twice|billed twice|captured twice|two payments|payment failed|card (declined|failed)", re.I)),
     ("refund_request", re.compile(r"refund|money back|charge.*back|reimburse", re.I)),
     ("late_delivery_compensation", re.compile(r"late|delayed|still (haven|have not)|days (late|over)|goodwill", re.I)),
     ("delivery_exception", re.compile(r"exception|damaged|lost|customs|undeliverable", re.I)),
     ("order_status", re.compile(r"where.*(order|package)|status|track|when will|arrive", re.I)),
-    ("payment_failure", re.compile(r"payment failed|charged|duplicate (charge|transaction)|card (declined|failed)", re.I)),
     ("cancellation_request", re.compile(r"cancel", re.I)),
 ]
 
@@ -177,6 +177,8 @@ class MockProvider:
                 "payment_failure": [
                     ToolCall("orders", "get_order_details", {}),
                     ToolCall("payments", "get_payment_details", {}),
+                    ToolCall("payments", "check_refund_eligibility", {}),
+                    ToolCall("payments", "calculate_refund_amount", {}),
                     ToolCall("knowledge", "retrieve_support_playbook", {"playbook_key": "payment_failure_playbook"}),
                 ],
                 "cancellation_request": [

@@ -62,6 +62,17 @@ class ComplianceEngine:
 
             elig = evidence.get("eligibility")
             if elig is not None and not elig.get("eligible", False):
+                # EXCEPTION (per payment failure playbook): duplicate captures are
+                # refundable immediately regardless of the delivery window.
+                txns = (evidence.get("payment") or {}).get("transactions", [])
+                dup_total = sum(t.get("amount_cents", 0) for t in txns
+                                if t.get("kind") == "duplicate" and t.get("status") == "success")
+                if intent == "payment_failure" and dup_total > 0 and amount_cents <= dup_total:
+                    if amount_cents <= dup_total:
+                        return ComplianceVerdict(
+                            True, False,
+                            f"duplicate capture refund of ${amount_cents/100:.2f} per playbook (no approval needed)",
+                            "ok", "low")
                 return ComplianceVerdict(
                     False, True,
                     f"refund blocked by policy: {'; '.join(elig.get('reasons', []))}",

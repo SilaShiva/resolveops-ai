@@ -466,10 +466,14 @@ async def seed_db(seed: int | None = None, size: str | None = None) -> dict:
     """Create schema and insert generated data. Returns counts."""
     from passlib.context import CryptContext
 
+    from resolveops.rag.ingestion import chunk_markdown
+    from resolveops.rag.embeddings import HashingVectorizer
+
     await init_db()
     data = generate(seed=seed, size=size)
     sm = get_sessionmaker()
     pwd = CryptContext(schemes=["bcrypt"])
+    vectorizer = HashingVectorizer()
 
     async with sm() as session:
         for t in data["tenants"]:
@@ -487,7 +491,20 @@ async def seed_db(seed: int | None = None, size: str | None = None) -> dict:
         for d in data["delivery_events"]:
             session.add(DeliveryEvent(**d))
         for p in data["policies"]:
-            session.add(PolicyDocument(**p))
+            doc = PolicyDocument(**p)
+            session.add(doc)
+            # chunk + embed for hybrid retrieval
+            for i, chunk in enumerate(chunk_markdown(doc.body_markdown)):
+                emb = await vectorizer.embed(chunk["content"])
+                from resolveops.db.base import RetrievedChunk
+
+                session.add(RetrievedChunk(
+                    id=new_id("chk"), tenant_id=doc.tenant_id, document_id=doc.id,
+                    policy_key=doc.policy_key, version=doc.version, chunk_index=i,
+                    heading=chunk["heading"], content=chunk["content"],
+                    embedding=emb, restricted_roles=doc.restricted_roles,
+                    checksum=doc.checksum,
+                ))
         for c in data["cases"]:
             session.add(SupportCase(**c))
         for a in data["approvals"]:

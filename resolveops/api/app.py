@@ -50,6 +50,22 @@ async def startup() -> None:
     await init_db()
 
 
+# Serve the console (build-free SPA) at /app
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from fastapi.responses import FileResponse   # noqa: E402
+from pathlib import Path                     # noqa: E402
+
+_FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+
+
+@app.get("/app", include_in_schema=False)
+async def console():
+    return FileResponse(_FRONTEND / "index.html")
+
+
+app.mount("/app", StaticFiles(directory=_FRONTEND), name="console")
+
+
 # --------------------------------------------------------------------------
 # Schemas
 # --------------------------------------------------------------------------
@@ -387,6 +403,19 @@ async def tenants(user=Depends(require_admin), db: AsyncSession = Depends(get_db
     return {"tenants": [
         {"id": t.id, "name": t.name, "slug": t.slug, "config": t.config}
         for t in rows]}
+
+
+@app.get("/api/evaluations/latest")
+async def evaluations_latest(user=Depends(require_agent)):
+    """Latest evaluation run summary (runs are offline via the runner; the
+    API reads the stored report)."""
+    import json as _json
+    from resolveops.config import REPO_ROOT
+
+    report_path = REPO_ROOT / "evaluations" / "reports" / "latest.json"
+    if not report_path.exists():
+        return {"run_id": None}
+    return _json.loads(report_path.read_text(encoding="utf-8"))
 
 
 @app.get("/health")
