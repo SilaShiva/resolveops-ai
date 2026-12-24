@@ -125,3 +125,6 @@ def authorize_tool(meta: ToolMeta, ctx: CallContext) -> None:
         raise ToolAuthorizationError(
             f"role '{ctx.role}' may not invoke '{meta.name}' (risk={meta.risk.value}, ceiling={ceiling.value})"
         )
+    # auditors are structurally read-only regardless of tool risk class
+    if ctx.role == "auditor" and meta.read_only is False:
+        raise ToolAuthorizationError(f"role 'auditor' may not invoke write tool '{meta.name}'")

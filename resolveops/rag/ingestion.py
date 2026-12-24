@@ -108,7 +108,8 @@ def chunk_markdown(body: str, max_chars: int = 900, overlap: int = 120) -> list[
 
 
 def content_checksum(text: str) -> str:
-    return hashlib.sha256(" ".join(text.split().lower()).encode()).hexdigest()
+    normalized = " ".join(text.lower().split())
+    return hashlib.sha256(normalized.encode()).hexdigest()
 
 
 async def ingest_markdown(

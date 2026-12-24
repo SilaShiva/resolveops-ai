@@ -106,7 +106,8 @@ def scan_output(text: str, evidence_amounts: list[int], citations: list[str],
             return GuardrailVerdict(allowed=False, category="invalid_citation",
                                     detail=f"cited '{c}' not in retrieved evidence")
     # 3. unsupported amounts: dollar figures in output must be supported
-    amounts = [int(round(float(a) * 100)) for a in re.findall(r"\$\s?(\d+(?:\.\d{1,2})?)", text)]
+    amounts = [int(round(float(a.replace(",", "")) * 100))
+               for a in re.findall(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)", text)]
     for a in amounts:
         if a > 0 and evidence_amounts and a not in evidence_amounts and a > max(evidence_amounts, default=0):
             return GuardrailVerdict(allowed=False, category="unsupported_claim",
