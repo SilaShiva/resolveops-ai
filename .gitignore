@@ -16,6 +16,11 @@ data/*.sqlite3
 .env.local
 *.pem
 
+# Scratch
+_scratch*
+*.txt
+!docs/**/*.txt
+
 # Frontend build (if npm-based port is added later)
 node_modules/
 dist/
