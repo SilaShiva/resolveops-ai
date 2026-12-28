@@ -404,6 +404,7 @@ def support_cases(data: dict, rng, now) -> tuple[list[dict], list[dict]]:
         return cid
 
     # A deterministic gallery of canonical demo cases per tenant.
+    meridian_failed_pay = None
     for tid in ("tenant_meridian", "tenant_northwind"):
         torders = orders_by_tenant[tid]
         delayed = next((o for o in torders if o["status"] == "delivered"
@@ -411,6 +412,8 @@ def support_cases(data: dict, rng, now) -> tuple[list[dict], list[dict]]:
         exception = next((o for o in torders if o["status"] == "exception"), torders[1])
         simple = next((o for o in torders if o["status"] in ("shipped", "out_for_delivery")), torders[2])
         failed_pay = next((o for o in torders if o["status"] == "cancelled"), torders[3])
+        if tid == "tenant_meridian":
+            meridian_failed_pay = failed_pay
 
         mk_case(tid, f"Where is my order {simple['id']}?",
                 f"Hi, I placed order {simple['id']} and haven't received updates. Can you check the status?",
@@ -450,12 +453,13 @@ def support_cases(data: dict, rng, now) -> tuple[list[dict], list[dict]]:
         "tenant_id": "tenant_meridian",
         "case_id": cases[3]["id"],  # refund case of meridian
         "action_type": "execute_refund",
-        "action_params": {"order_id": failed_pay["id"], "amount_cents": failed_pay["order_value_cents"],
+        "action_params": {"order_id": meridian_failed_pay["id"],
+                          "amount_cents": meridian_failed_pay["order_value_cents"],
                           "reason": "cancelled_after_capture"},
         "risk_level": "high",
         "justification": "Order cancelled after successful capture; refund window open.",
         "evidence": [],
-        "financial_impact_cents": failed_pay["order_value_cents"],
+        "financial_impact_cents": meridian_failed_pay["order_value_cents"],
         "status": "pending", "requested_by": "orchestrator",
         "created_at": now - dt.timedelta(minutes=30),
     })
@@ -463,7 +467,8 @@ def support_cases(data: dict, rng, now) -> tuple[list[dict], list[dict]]:
 
 
 async def seed_db(seed: int | None = None, size: str | None = None) -> dict:
-    """Create schema and insert generated data. Returns counts."""
+    """Create schema and insert generated data. Returns counts.
+    Idempotent: wipes previous seed data first (safe re-runs on Postgres)."""
     from passlib.context import CryptContext
 
     from resolveops.rag.ingestion import chunk_markdown
@@ -476,16 +481,35 @@ async def seed_db(seed: int | None = None, size: str | None = None) -> dict:
     vectorizer = HashingVectorizer()
 
     async with sm() as session:
+        # idempotent re-seed: clear prior rows (child tables first for FKs)
+        from sqlalchemy import delete
+
+        from resolveops.db.base import (
+            AgentTrace,
+            ApprovalRequest,
+            CaseMessage,
+            PaymentTransaction,
+            RetrievedChunk,
+        )
+
+        for model in (AgentTrace, ApprovalRequest, CaseMessage,
+                      PaymentTransaction, RetrievedChunk, DeliveryEvent,
+                      SupportCase, PolicyDocument, Order, Customer, User, AuditLog):
+            await session.execute(delete(model))
+        await session.execute(delete(Tenant))
         for t in data["tenants"]:
             session.add(Tenant(**t))
+        await session.flush()  # parents first: Postgres enforces FKs (SQLite doesn't)
         for u in data["users"]:
             u = dict(u)
             u["password_hash"] = pwd.hash("resolveops-demo-password")
             session.add(User(**u))
         for c in data["customers"]:
             session.add(Customer(**c))
+        await session.flush()
         for o in data["orders"]:
             session.add(Order(**o))
+        await session.flush()
         for t in data["transactions"]:
             session.add(PaymentTransaction(**t))
         for d in data["delivery_events"]:
@@ -505,8 +529,10 @@ async def seed_db(seed: int | None = None, size: str | None = None) -> dict:
                     embedding=emb, restricted_roles=doc.restricted_roles,
                     checksum=doc.checksum,
                 ))
+        await session.flush()
         for c in data["cases"]:
             session.add(SupportCase(**c))
+        await session.flush()
         for a in data["approvals"]:
             session.add(ApprovalRequest(**a))
         for a in data["audit"]:

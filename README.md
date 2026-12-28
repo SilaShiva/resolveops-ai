@@ -37,6 +37,7 @@ approval inbox. Full discovery report:
 | Tenant isolation (2 tenants, distinct policies, no cross-tenant reads) | `tests/test_api.py::TestTenantIsolation` |
 | 101-case evaluation suite with enforced quality gates | `python scripts/run_evals.py` → 100%, all gates PASS |
 | Enterprise console (8 pages) wired to live APIs | served at `/app`, screenshots below |
+| **Containerized stack on Podman** (Postgres+pgvector, backend) — full API verified end-to-end | `scripts/verify_podman_stack.py` |
 | JWT auth + RBAC (admin/supervisor/agent/auditor) | `tests/test_api.py::TestRBAC` |
 | Observability: per-step traces, cost/token accounting, audit log, security events | `tests/test_api.py`, `/app` Observability page |
 | ROI analytics with labeled projections | `/api/analytics/business-impact` |
@@ -71,13 +72,35 @@ Zero credentials required: the default model provider is deterministic mock mode
 (clearly labeled in the UI). OpenAI/Anthropic adapters activate with
 `LLM_PROVIDER=openai` + `OPENAI_API_KEY` (see `.env.example`).
 
-## Reference deployment (Docker — shipped, not exercised on the dev machine)
+## Reference deployment (Podman — verified working)
 
 ```bash
-cp .env.example .env   # set JWT_SECRET, optionally LLM keys
-docker compose up --build
+# Podman 6+ with podman-compose (Docker Compose works identically)
+podman machine init && podman machine start
+pip install podman-compose   # or use `podman compose` with a provider
+
+podman build -f infrastructure/docker/Dockerfile -t localhost/resolveops-backend:latest .
+podman-compose up -d
+
+# seed the Postgres DB (first run) and restart the backend
+podman exec resolveops-ai_backend_1 python -m resolveops.data.generator
+podman-compose restart backend
+
+# verify end-to-end on the container stack
+python scripts/verify_podman_stack.py
 # Postgres 16 + pgvector + backend, healthchecked, non-root container
 ```
+
+**Verified on Podman 6.2.1 / podman-compose 1.6** (WSL2 machine, Postgres
+backend): health checks, JWT auth, tenant isolation, all 5 MCP servers with
+live discovery, agentic runs, injection blocking, approval workflow, command
+center metrics — all green against the containerized stack
+(`scripts/verify_podman_stack.py`).
+
+Corporate-network note: if the VM's DNS resolves docker.io to a blocked IP
+(poisoned resolver), the pulls fail with proxyconnect/timeout errors; the
+workaround used during verification was pinning the real registry IPs in the
+machine's /etc/hosts.
 
 Terraform for AWS (ECS Fargate, ECR scan-on-push, RDS Postgres multi-AZ,
 ALB, Secrets Manager, CloudWatch; deployment circuit breaker with rollback):
@@ -193,14 +216,14 @@ Interview walk-throughs: [docs/implementation/demo-scripts.md](docs/implementati
 1. **No real-model evaluation.** The mock provider's "reasoning" is rules; the
    suite honestly measures the pipeline (retrieval, guardrails, policy engine,
    trajectories), not model quality. LLM-judge metrics require a reachable provider.
-2. **Docker/Terraform not executed on the dev machine** (no daemon / no paid-infra
-   authorization). CI exercises the test + eval suites on Linux.
+2. **Terraform not executed** (no paid-infra authorization). The container stack
+   is Podman-verified; CI exercises the test + eval suites on Linux.
 3. **Frontend is a build-free SPA**, not Next.js — npm is proxy-blocked. All 8
    spec'd pages exist against live APIs; a Next.js port is straightforward.
-4. **In-memory MCP transport locally**; streamable-HTTP is the compose path and
-   the CallContext mechanism is transport-agnostic, but HTTP transport was not
-   exercised end-to-end here.
-5. Single-node SQLite/Postgres; no horizontal orchestration yet (checkpointing
+4. **In-memory MCP transport locally**; the containerized verification exercises
+   the same in-memory sessions inside the container. Streamable-HTTP transport
+   is the documented path for split deployments but was not exercised end-to-end.
+5. Single-node Postgres; no horizontal orchestration yet (checkpointing
    is in place for it).
 
 ## License

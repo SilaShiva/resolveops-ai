@@ -20,7 +20,7 @@ RUN useradd --create-home --shell /bin/bash resolveops
 COPY --from=backend-builder /install /usr/local
 COPY resolveops/ ./resolveops/
 COPY scripts/ ./scripts/
-COPY data/policies/ ./data/policies/
+# policy seed files live in resolveops/rag + generator; no separate data/policies dir
 
 USER resolveops
 

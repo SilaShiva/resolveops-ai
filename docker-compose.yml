@@ -1,10 +1,10 @@
-# Reference deployment: Postgres + pgvector, backend, (optional) Grafana/Prometheus.
-# The dev machine has no Docker daemon; the tested local runtime is native
-# Windows with SQLite (see ADR-001). This stack is the production reference.
+# Reference deployment: Postgres + pgvector, backend.
+# Verified working with Podman 6 (podman-compose) and Docker Compose;
+# the dev machine's tested local runtime is native Windows with SQLite (ADR-001).
 
 services:
   db:
-    image: pgvector/pgvector:pg16
+    image: docker.io/pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: resolveops
       POSTGRES_PASSWORD: resolveops
@@ -18,6 +18,7 @@ services:
       retries: 10
 
   backend:
+    image: localhost/resolveops-backend:latest
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile
@@ -38,6 +39,9 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    # first run: seed the database
+    #   podman exec resolveops-ai_backend_1 python -m resolveops.data.generator
+    #   podman-compose restart backend
 
 volumes:
   pgdata:

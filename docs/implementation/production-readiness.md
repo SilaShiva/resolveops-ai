@@ -34,10 +34,12 @@ Honest state at the end of the vertical slice. ✅ = implemented + verified;
 - ❌ RS256/OIDC integration (HS256 documented as a prod gap)
 
 ## Deployment
-- 🟡 Multi-stage Dockerfile + compose (shipped; no daemon on dev machine)
+- ✅ Container stack verified on Podman 6.2.1 (pgvector Postgres + backend; seeding,
+  API, MCP, approvals, metrics via scripts/verify_podman_stack.py)
 - 🟡 Terraform AWS reference (shipped; never applied — no paid infra)
 - ✅ .env.example with all knobs; deterministic seeds; tiny/demo/full datasets
 - ✅ Health/readiness endpoints
+- ✅ Dual-backend SQL exercised: SQLite (tests/evals) + Postgres (container run)
 - ❌ Alembic migrations (create_all used; migrations deferred)
 - ❌ Background task queue (fakeredis tested; not wired into app runtime)
 

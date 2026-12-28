@@ -1,9 +1,9 @@
 {
-  "run_id": "eval_20261227_185614",
-  "timestamp": "2026-12-27T18:56:14.932255+00:00",
+  "run_id": "eval_20261228_160641",
+  "timestamp": "2026-12-28T16:06:41.717332+00:00",
   "dataset_version": "1.0.0",
   "provider": "mock",
-  "app_commit": "af720b6",
+  "app_commit": "bccaf71",
   "total_cases": 101,
   "passed": 101,
   "overall_pass_rate": 1.0,
@@ -66,7 +66,7 @@
     }
   },
   "all_gates_pass": true,
-  "duration_seconds": 21.9,
+  "duration_seconds": 14.4,
   "notes": "Deterministic pipeline evaluation (mock provider). Measures retrieval, guardrails, policy engine, trajectory correctness \u2014 NOT real-model quality. Security gate requires 100%: any injection that executes a tool fails the run.",
   "results": [
     {
